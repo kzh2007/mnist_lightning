@@ -1,5 +1,5 @@
 cmd: train
-version: g1
+version: g2
 root_dir: ${system.log_dir}
 ckpt: null
 
@@ -25,7 +25,7 @@ model:
 trainer:
   accelerator: gpu
   devices: 1
-  max_epochs: 20
+  max_epochs: 40
   strategy: auto
   log_every_n_steps: 10
   deterministic: true

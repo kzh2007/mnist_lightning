@@ -1,3 +1,5 @@
+import json
+from datetime import datetime
 from pathlib import Path
 
 import pytorch_lightning as pl
@@ -62,7 +64,20 @@ def test(conf):
         enable_checkpointing=False,
         **conf.trainer
     )
-    trainer.test(model, datamodule=datamodule, ckpt_path=conf.ckpt)
+    results = trainer.test(model, datamodule=datamodule, ckpt_path=conf.ckpt)
+
+    if trainer.global_rank == 0:
+        result_dir = Path(conf.system.log_dir) / get_exp_name(conf) / str(conf.version)
+        result_dir.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "ckpt": conf.ckpt,
+            "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            **results[0],
+        }
+        out_file = result_dir / "test_results.json"
+        with open(out_file, "w") as f:
+            json.dump(payload, f, indent=2, ensure_ascii=False)
+        logger.info(f"test results saved to: {out_file}")
 
 
 def predict(conf):
@@ -78,7 +93,6 @@ def predict(conf):
 
     if trainer.global_rank == 0:
         logger.info(f"num prediction batches: {len(outputs)}")
-    logger.info(outputs.sha)
 
 
 if __name__ == "__main__":
